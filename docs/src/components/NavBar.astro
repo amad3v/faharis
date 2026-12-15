@@ -1,0 +1,120 @@
+---
+import Icon from "./Icon.astro";
+import { sections, withBase } from "../lib/site";
+
+const current = Astro.url.pathname;
+const items = sections.map(section => {
+  const href = withBase(section.path);
+  return { ...section, href, active: current === href };
+});
+---
+
+<nav class="nav" aria-label="Sections">
+  <ul>
+    {
+      items.map(item => (
+        <li>
+          <a href={item.href} aria-current={item.active ? "page" : undefined}>
+            <span class="pill">
+              <Icon name={item.icon} />
+            </span>
+            <span class="label">{item.label}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  /* Narrow screens: a bottom navigation bar. */
+  .nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    background: var(--md-surface-container);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  ul {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    height: var(--nav-bar-height);
+    padding: 0.75rem 0.25rem 1rem;
+    color: var(--md-on-surface-variant);
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1rem;
+    text-align: center;
+    text-decoration: none;
+    outline-offset: -4px;
+  }
+
+  .pill {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 2rem;
+    border-radius: 1rem;
+  }
+
+  a:hover .pill {
+    background: color-mix(in srgb, var(--md-on-surface) 8%, transparent);
+  }
+
+  a[aria-current="page"] {
+    color: var(--md-on-surface);
+    font-weight: 650;
+  }
+
+  a[aria-current="page"] .pill {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+  }
+
+  .label {
+    overflow-wrap: anywhere;
+  }
+
+  /* Wide screens: a navigation rail down the left edge. */
+  @media (min-width: 720px) {
+    .nav {
+      inset: var(--top-bar-height) auto 0 0;
+      width: var(--rail-width);
+      padding: 0.75rem 0 0;
+      background: var(--md-surface);
+      border-right: 1px solid var(--md-outline-variant);
+      overflow-y: auto;
+    }
+
+    ul {
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    a {
+      height: auto;
+      padding: 0.25rem 0.25rem 0.5rem;
+      border-radius: 0.75rem;
+      outline-offset: -2px;
+    }
+
+    .pill {
+      width: 3.5rem;
+    }
+  }
+</style>

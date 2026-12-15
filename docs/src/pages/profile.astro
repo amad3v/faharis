@@ -1,0 +1,34 @@
+---
+import Screenshot from "../components/Screenshot.astro";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Profile" description="Your MyAnimeList statistics in Faharis, plus charts of your scores and your favourite genres that work offline.">
+  <div class="page-head">
+    <h1>Profile</h1>
+    <p class="lead">Your numbers at a glance. Sign in to see them.</p>
+  </div>
+
+  <div class="shots single">
+    <Screenshot name="profile" alt="The Profile tab: MyAnimeList statistics, a bar chart of how often each score was given and a chart of the top genres." />
+  </div>
+
+  <h2>Statistics</h2>
+  <p>The tab shows your statistics from MyAnimeList. Pull down to reload them.</p>
+
+  <h2>Two charts of your own</h2>
+  <p>
+    Faharis draws these from the copy of your list on your phone, so they work offline and follow every change you make.
+  </p>
+  <ul class="plain">
+    <li>
+      <strong>Your scores.</strong> How often you gave each score from 1 to 10. Tap a bar to see its count and its share
+      of all your scores. The chart starts on the score you give most.
+    </li>
+    <li>
+      <strong>Your top ten genres.</strong> Switch between the genres of the most watched anime and the genres you score
+      highest. For the second, a genre needs at least three scored entries, and each shows as a dot on one shared scale.
+      Genres are MyAnimeList's, themes included.
+    </li>
+  </ul>
+</Layout>

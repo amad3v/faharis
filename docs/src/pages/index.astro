@@ -1,0 +1,115 @@
+---
+import { Image } from "astro:assets";
+import githubBadge from "../../../assets/badges/github.png";
+import obtainiumBadge from "../../../assets/badges/obtainium.png";
+import Layout from "../layouts/Layout.astro";
+import { certSha256, obtainiumUrl, releasesUrl, withBase } from "../lib/site";
+---
+
+<Layout
+  home
+  title="Faharis: a MyAnimeList app for Android"
+  description="Faharis is a free, open-source Android app for MyAnimeList. Keep track of what you watch and find what to watch next, without Google services."
+>
+  <section class="hero">
+    <img src={withBase("/favicon.svg")} alt="" width="72" height="72" />
+    <div>
+      <h1>Faharis</h1>
+      <p>
+        A free, open-source Android app for MyAnimeList. Keep track of what you watch and find what to watch next, with no Google
+        services involved.
+      </p>
+    </div>
+  </section>
+
+  <h2>What you need</h2>
+  <ul class="plain">
+    <li>A phone or tablet with <strong>Android 12 or later</strong>.</li>
+    <li>A MyAnimeList account to keep a list. Without one you can still browse and search.</li>
+  </ul>
+
+  <h2>Get the app</h2>
+  <p>Faharis is not on an app store. Pick one of these two ways.</p>
+
+  <div class="cards">
+    <section class="card" aria-labelledby="get-github">
+      <h3 id="get-github">Download the APK</h3>
+      <p>
+        <a class="badge-link" href={releasesUrl} rel="noopener">
+          <Image src={githubBadge} alt="Get it on GitHub" widths={[170, 340]} sizes="170px" />
+        </a>
+      </p>
+      <ol class="steps">
+        <li>Open the badge on your phone and download the <code>.apk</code> file from the latest release.</li>
+        <li>Open the downloaded file. If Android asks, allow your browser or file manager to install apps.</li>
+        <li>Tap <strong>Install</strong>.</li>
+      </ol>
+      <p>To update later, download and install the newest release the same way.</p>
+    </section>
+
+    <section class="card" aria-labelledby="get-obtainium">
+      <h3 id="get-obtainium">Install with Obtainium</h3>
+      <p>
+        <a class="badge-link" href={obtainiumUrl} rel="noopener">
+          <Image src={obtainiumBadge} alt="Get it on Obtainium" widths={[170, 340]} sizes="170px" />
+        </a>
+      </p>
+      <ol class="steps">
+        <li>Install <a href="https://obtainium.imranr.dev/" rel="noopener">Obtainium</a>, an app that installs apps straight from their releases.</li>
+        <li>On your phone, tap the badge above. Obtainium opens with Faharis ready to add. Or add the address <code>https://github.com/amad3v/faharis</code> yourself.</li>
+        <li>Tap <strong>Install</strong>.</li>
+      </ol>
+      <p>Obtainium then tells you when a new version is out and updates it for you.</p>
+    </section>
+  </div>
+
+  <h2>Check the download (optional)</h2>
+  <p>
+    Every release is signed with the same key. If you want to be sure the file is the real one, compare its signing
+    certificate with this SHA-256 fingerprint:
+  </p>
+  <p class="fingerprint" aria-label="Signing certificate SHA-256 fingerprint">{certSha256}</p>
+  <p>
+    On a computer with the Android SDK tools, <code>apksigner verify --print-certs faharis.apk</code> prints the
+    certificate's fingerprint. Each release also has a <code>SHA256SUMS</code> file for the download itself.
+  </p>
+
+  <h2>Sign in with MyAnimeList</h2>
+  <p>
+    Signing in is optional. Without it you can browse the current season, the rankings, search and every anime page. Sign
+    in when you want your own list.
+  </p>
+  <ol class="steps">
+    <li>Choose to sign in. Faharis first explains what will happen.</li>
+    <li>MyAnimeList's own sign-in page opens in your browser. Sign in there and allow Faharis.</li>
+    <li>You land back in Faharis, and your list is downloaded.</li>
+  </ol>
+  <div class="note">
+    <p>
+      <strong>Your password stays with MyAnimeList.</strong> You type it on MyAnimeList's website, never in Faharis, and the
+      app never sees it. If you press Deny on that page, sign-in is simply cancelled.
+    </p>
+    <p>
+      MyAnimeList's page is a website, and it may load Google's reCAPTCHA in your browser. That is MyAnimeList's page, not
+      part of Faharis. Any web browser works.
+    </p>
+  </div>
+
+  <h2>Finding your way around</h2>
+  <p>
+    The bar at the bottom of the app has four tabs, and each has a page in this guide:{" "}
+    <a href={withBase("/my-anime/")}>My Anime</a>, <a href={withBase("/discover/")}>Discover</a>,{" "}
+    <a href={withBase("/profile/")}>Profile</a> and <a href={withBase("/settings/")}>Settings</a>.
+  </p>
+  <ul class="plain">
+    <li>Each tab remembers where you were. Leave an anime page for another tab and it is still there when you come back.</li>
+    <li>Tap the tab you are on to go back to its first screen.</li>
+    <li>Back from another tab's first screen takes you to My Anime. Back from there leaves the app.</li>
+  </ul>
+
+  <h2>No Google services</h2>
+  <p>
+    Faharis uses no Google Play Services, Firebase or analytics, so it runs the same on de-googled devices. It asks for
+    only two permissions: internet access, and the network state, to notice when your connection comes back.
+  </p>
+</Layout>

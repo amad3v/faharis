@@ -1,0 +1,64 @@
+---
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import NavBar from "../components/NavBar.astro";
+import { issuesUrl, licenseUrl, repoUrl, withBase } from "../lib/site";
+
+interface Props {
+  title: string;
+  description: string;
+  /** The page title without the site name, used for the home page. */
+  home?: boolean;
+}
+
+const { title, description, home = false } = Astro.props;
+const fullTitle = home ? title : `${title} · Faharis`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg")} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#020408" media="(prefers-color-scheme: dark)" />
+    <meta name="generator" content={Astro.generator} />
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        root.classList.add("js");
+        try {
+          var theme = localStorage.getItem("faharis-theme");
+          if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <NavBar />
+    <div class="content">
+      <main id="main" tabindex="-1">
+        <slot />
+      </main>
+      <footer class="site-footer">
+        <p>
+          Faharis (<span lang="ar">فهارس</span>, “catalogues”) is free software under the GNU GPL, version 3 or later.
+          It is an independent app, not made or endorsed by MyAnimeList.
+        </p>
+        <p>
+          <a href={repoUrl} rel="noopener">Source code</a> ·{" "}
+          <a href={issuesUrl} rel="noopener">Report a problem</a> ·{" "}
+          <a href={licenseUrl} rel="noopener">Licence</a>
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

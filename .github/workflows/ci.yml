@@ -1,0 +1,53 @@
+name: CI
+
+# Tests, lint (Android lint and ktlint) and the release build. Also run by the
+# release workflow before it builds a release.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Called by the release workflow, `github.workflow` is that workflow's name:
+  # a release's run gets a group of its own and is never cancelled.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.workflow == 'CI' }}
+
+env:
+  JAVA_VERSION: '21'
+  # The real client ID is only needed to sign in, which CI never does.
+  MAL_CLIENT_ID: ci-placeholder
+
+# Third-party actions are pinned to full commit SHAs (tag in the trailing
+# comment) so a moved tag cannot change what runs here.
+jobs:
+  check:
+    name: Test, lint and build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The wrapper jar in the repository is one Gradle published.
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Only main's runs write the cache, so branches can't change what main restores.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - run: ./gradlew testDebugUnitTest lintRelease ktlintCheck assembleRelease
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/

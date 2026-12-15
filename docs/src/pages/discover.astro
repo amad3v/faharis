@@ -1,0 +1,46 @@
+---
+import Screenshot from "../components/Screenshot.astro";
+import Layout from "../layouts/Layout.astro";
+import { withBase } from "../lib/site";
+---
+
+<Layout title="Discover" description="Find anime to watch with Faharis: season by season, rankings, search and one-tap adding to your list.">
+  <div class="page-head">
+    <h1>Discover</h1>
+    <p class="lead">Find what to watch next. This works without signing in.</p>
+  </div>
+
+  <div class="shots single">
+    <Screenshot name="discover" alt="The Discover tab: a season's anime as a grid of covers, with season arrows under the chips." />
+  </div>
+
+  <h2>Season by season</h2>
+  <p>
+    The first feed is one season's anime, starting with the current one. Swipe the covers sideways, or use the arrows under
+    the chips, to see the season before or after. Next season's line-up is usually on MyAnimeList months ahead, and “back to…”
+    returns you to the current season.
+  </p>
+  <p>
+    You can go back as far as Winter 1917, MyAnimeList's oldest season, and forward to the newest season it lists. The
+    seasons either side are loaded ahead, so their covers are already there when you swipe.
+  </p>
+
+  <h2>More ways to look</h2>
+  <p>
+    Besides the seasons, Discover has top airing, upcoming, most popular and more, and a search to find a particular show.
+    Tap any anime to open its <a href={withBase("/my-anime/")}>page</a>.
+  </p>
+
+  <h2>Adding to your list</h2>
+  <ul class="plain">
+    <li>
+      <strong>Long-press</strong> a card to add the anime to your list (Plan to watch comes first) or to move it to
+      another status.
+    </li>
+    <li>The badges on the covers show what is already on your list, and follow it as it changes.</li>
+    <li>
+      Signed in, the <strong>eye icon</strong> in the top bar hides the anime already on your list, in every feed.
+      Faharis remembers the choice.
+    </li>
+  </ul>
+</Layout>

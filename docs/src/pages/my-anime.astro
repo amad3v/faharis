@@ -1,0 +1,91 @@
+---
+import Screenshot from "../components/Screenshot.astro";
+import Layout from "../layouts/Layout.astro";
+import { withBase } from "../lib/site";
+---
+
+<Layout title="My Anime" description="Your MyAnimeList list in Faharis: statuses, search and sort, tracking episodes with undo, quick actions, rewatching, offline changes and anime pages.">
+  <div class="page-head">
+    <h1>My Anime</h1>
+    <p class="lead">Your list, ready to update in a tap. Sign in first to see it.</p>
+  </div>
+
+  <div class="shots">
+    <Screenshot name="my-anime" alt="The My Anime tab: status tabs along the top and a list of anime with episode progress and a plus button on each row." />
+    <Screenshot name="quick-actions" alt="A long-press menu on an anime in the list, for changing its status, score or progress without opening it." />
+    <Screenshot name="anime" alt="An anime's page with its cover, details, your list entry and the other seasons of the series." />
+  </div>
+
+  <h2>Your list</h2>
+  <p>
+    There is one page for each status: Watching, Plan to watch, Completed, On hold and Dropped. Tap a tab or swipe sideways
+    to move between them. The swipe goes round, so from Dropped you land back on Watching.
+  </p>
+  <ul class="plain">
+    <li>
+      <strong>Search.</strong> The search icon filters your list as you type. It matches the original and the English
+      title, ignores capitals, accents and punctuation, and each word can be anywhere: “frieren 2” finds “Sousou no
+      Frieren 2nd Season”. The tabs show how many matches each status has.
+    </li>
+    <li>
+      <strong>Sort.</strong> The sort menu next to it orders every list by title, last update, your score, MAL score or
+      season, in either direction. Anime missing that value, such as an unscored one, go last. Your choice is remembered.
+    </li>
+    <li>
+      <strong>Syncing.</strong> Under the title, “Synced 5 min ago” tells you when your list was last downloaded from
+      MyAnimeList. Pull down to sync again.
+    </li>
+  </ul>
+
+  <h2>Keeping track</h2>
+  <ul class="plain">
+    <li>
+      <strong>+1 with Undo.</strong> The + on a Watching row adds an episode at once and shows “Episode 6” with an Undo
+      button. Changes reach MyAnimeList a few seconds later, so Undo takes one back before anything is sent, and several
+      quick taps go out together.
+    </li>
+    <li>
+      <strong>Finish and rate.</strong> Reach the last episode, or tap Done, and Faharis asks for a score and offers
+      “Mark completed”. That can be undone too.
+    </li>
+    <li>
+      <strong>Quick actions.</strong> Long-press a row to change its status, score or progress without opening it.
+    </li>
+    <li>
+      <strong>Rewatching.</strong> The rewatch mark and the number of times you rewatched are shown and can be edited.
+      A rewatch counts episodes from 0 again, stays Completed on MyAnimeList and is listed under Watching, marked
+      “Rewatching”, so +1 works on it. Finishing it clears the mark and adds one to your count.
+    </li>
+    <li>
+      <strong>Dates.</strong> Start and finish dates are filled in the way MyAnimeList's own site does: the start date
+      when you first start a show, the finish date when you complete it. Dates already there are never changed.
+    </li>
+  </ul>
+
+  <h2>Without a connection</h2>
+  <p>
+    A change that cannot reach MyAnimeList is kept on your phone, not undone. The row gets a small cloud mark and the
+    subtitle says “1 waiting to send”. Waiting changes are sent when the connection is back, and before every sync. If
+    MyAnimeList refuses one, Faharis drops it and shows MyAnimeList's version again. Anime pages still need a
+    connection to load.
+  </p>
+
+  <h2>Anime pages</h2>
+  <p>Tap an anime, in your list or in <a href={withBase("/discover/")}>Discover</a>, to open its page.</p>
+  <ul class="plain">
+    <li>Tap the cover to see MyAnimeList's pictures of the show full screen. Swipe between them, and pinch or double-tap to zoom.</li>
+    <li>The list card shows your status, episode progress and score. Its Edit button opens a sheet where you pick a status and a score with one tap each.</li>
+    <li>
+      The Seasons section lists the whole series in order, with the anime you are viewing marked “Now viewing”. Each entry
+      shows its type, its season and where it sits on your list.
+    </li>
+    <li>“Related” holds the rest: side stories, spin-offs and other links. Recommendations from MyAnimeList follow at the end; you can hide them in <a href={withBase("/settings/")}>Settings</a>.</li>
+    <li>Pull down to reload the page. That also brings your list entry up to date if it changed on MyAnimeList's site.</li>
+  </ul>
+
+  <h2>Tablets</h2>
+  <p>
+    On a tablet in landscape, My Anime and Discover show the list and the anime's page side by side. Narrower windows keep
+    the phone layout.
+  </p>
+</Layout>
