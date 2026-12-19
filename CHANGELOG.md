@@ -3,6 +3,27 @@
 Every notable change to Faharis, newest first. A release's notes are its
 section here. Versions follow [Semantic Versioning](https://semver.org).
 
+## [1.1.0] — 2026-12-19
+
+### Finishing a show
+
+- **Reaching the last episode** in an anime's edit sheet now moves it to
+  Completed from any status, and the end of a rewatch counts that
+  rewatch. A status or rewatch picked by hand afterwards is kept, and
+  going back below the last episode undoes the move unless you changed
+  it since.
+- **Done** shows on any anime with every episode watched that is not yet
+  Completed, Plan to watch, On hold and Dropped included. An anime you
+  already scored is completed at once, with Undo; only an unscored one
+  asks for a score. The row's +1 onto the last episode does the same.
+
+### Scores
+
+- Scores are ten stars in two rows of five, filled up to the score,
+  under its name as MyAnimeList gives it ("8 Very good") and a Clear
+  button. They replace the score chips, which shifted the row when one
+  was picked.
+
 ## [1.0.0] — 2026-12-15
 
 The first published release: a native Android client for MyAnimeList, to

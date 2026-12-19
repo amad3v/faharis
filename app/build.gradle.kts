@@ -51,8 +51,8 @@ android {
       libs.versions.targetSdk
         .get()
         .toInt()
-    versionCode = 13
-    versionName = "1.0.0"
+    versionCode = 14
+    versionName = "1.1.0"
 
     buildConfigField("String", "MAL_CLIENT_ID", "\"$malClientId\"")
     buildConfigField("String", "MAL_REDIRECT_URI", "\"$oauthScheme://oauth\"")
