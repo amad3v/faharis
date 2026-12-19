@@ -55,7 +55,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,10 +96,12 @@ import io.github.amad3v.faharis.ui.components.AnimeCardItem
 import io.github.amad3v.faharis.ui.components.Cover
 import io.github.amad3v.faharis.ui.components.EmptyState
 import io.github.amad3v.faharis.ui.components.RewatchSettings
-import io.github.amad3v.faharis.ui.components.ScoreChips
+import io.github.amad3v.faharis.ui.components.ScorePicker
 import io.github.amad3v.faharis.ui.components.StatusChips
 import io.github.amad3v.faharis.ui.components.openCustomTab
 import io.github.amad3v.faharis.ui.library.LibraryActions
+import io.github.amad3v.faharis.ui.library.SheetEdit
+import io.github.amad3v.faharis.ui.library.rememberSheetEdit
 import io.github.amad3v.faharis.ui.secondaryTitle
 import io.github.amad3v.faharis.ui.shownTitle
 import kotlinx.coroutines.CancellationException
@@ -667,17 +668,12 @@ private fun EditSheet(
   onRemove: () -> Unit,
 ) {
   val total = anime.numEpisodes
-  var status by rememberSaveable { mutableStateOf(initial?.status ?: WatchStatus.PlanToWatch) }
-  var score by rememberSaveable { mutableIntStateOf(initial?.score ?: 0) }
-  var episodes by rememberSaveable { mutableIntStateOf(initial?.episodesWatched ?: 0) }
-  var rewatching by rememberSaveable { mutableStateOf(initial?.rewatching ?: false) }
-  var timesRewatched by rememberSaveable { mutableIntStateOf(initial?.timesRewatched ?: 0) }
-  val edit = ListEdit(status, score, episodes, rewatching, timesRewatched)
-  val adopt = { next: ListEdit ->
-    status = next.status
-    episodes = next.episodesWatched
-    rewatching = next.rewatching
-  }
+  var sheetEdit by rememberSheetEdit(
+    anime.id,
+    initial?.let { ListEdit(it.status, it.score, it.episodesWatched, it.rewatching, it.timesRewatched) }
+      ?: ListEdit(WatchStatus.PlanToWatch, 0, 0),
+  )
+  val edit = sheetEdit.edit
   val scope = rememberCoroutineScope()
   val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -690,41 +686,41 @@ private fun EditSheet(
 
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Status", style = MaterialTheme.typography.labelLarge)
-        StatusChips(status) { adopt(LibraryActions.withStatus(edit, it, total)) }
+        StatusChips(edit.status) { sheetEdit = SheetEdit(LibraryActions.withStatus(edit, it, total)) }
       }
 
       Column {
         Text("Episodes watched", style = MaterialTheme.typography.labelLarge)
         Row(verticalAlignment = Alignment.CenterVertically) {
-          FilledTonalIconButton(onClick = { episodes = (episodes - 1).coerceAtLeast(0) }, enabled = episodes > 0) {
+          FilledTonalIconButton(
+            onClick = { sheetEdit = LibraryActions.withEpisodes(sheetEdit, edit.episodesWatched - 1, total) },
+            enabled = edit.episodesWatched > 0,
+          ) {
             Icon(Icons.Rounded.Remove, "One fewer")
           }
           Text(
-            "$episodes / ${episodesLabel(total)}",
+            "${edit.episodesWatched} / ${episodesLabel(total)}",
             Modifier.padding(horizontal = 16.dp),
             style = MaterialTheme.typography.titleLarge,
           )
           FilledTonalIconButton(
-            onClick = { episodes += 1 },
-            enabled = total == 0 || episodes < total,
+            onClick = { sheetEdit = LibraryActions.withEpisodes(sheetEdit, edit.episodesWatched + 1, total) },
+            enabled = total == 0 || edit.episodesWatched < total,
           ) { Icon(Icons.Rounded.Add, "One more") }
-          if (total > 0 && episodes < total) {
-            TextButton(onClick = { episodes = total }) { Text("All") }
+          if (total > 0 && edit.episodesWatched < total) {
+            TextButton(onClick = { sheetEdit = LibraryActions.withEpisodes(sheetEdit, total, total) }) { Text("All") }
           }
         }
       }
 
-      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Your score", style = MaterialTheme.typography.labelLarge)
-        ScoreChips(score) { score = it }
-      }
+      ScorePicker(edit.score) { sheetEdit = sheetEdit.copy(edit = edit.copy(score = it)) }
 
-      if (status == WatchStatus.Completed) {
+      if (edit.status == WatchStatus.Completed) {
         RewatchSettings(
-          rewatching = rewatching,
-          onRewatching = { adopt(LibraryActions.withRewatching(edit, it, total)) },
-          timesRewatched = timesRewatched,
-          onTimesRewatched = { timesRewatched = it.coerceAtLeast(0) },
+          rewatching = edit.rewatching,
+          onRewatching = { sheetEdit = SheetEdit(LibraryActions.withRewatching(edit, it, total)) },
+          timesRewatched = edit.timesRewatched,
+          onTimesRewatched = { sheetEdit = SheetEdit(edit.copy(timesRewatched = it.coerceAtLeast(0))) },
         )
       }
 

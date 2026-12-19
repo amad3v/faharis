@@ -1,24 +1,39 @@
 package io.github.amad3v.faharis.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.amad3v.faharis.model.WatchStatus
+import io.github.amad3v.faharis.model.scoreName
 
 /**
  * Every status side by side in one row that scrolls sideways, like Discover's feeds: one tap to pick, where a
@@ -45,16 +60,64 @@ fun StatusChips(
 }
 
 /**
- * "No score", then 1 to 10, all on screen at once: one tap to score, unlike a dropdown's two.
+ * The score as ten stars in two rows of five, 1 to 5 above 6 to 10: picking one fills it and every star before
+ * it. Each star keeps its size and place, so a pick moves nothing. The line above names the score as MAL does
+ * ("8 Very good"); tapping the score's own star again, or "Clear", leaves the show unscored.
  */
 @Composable
-fun ScoreChips(
+fun ScorePicker(
   score: Int,
   onPick: (Int) -> Unit,
 ) {
-  FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-    SelectChip("No score", selected = score == 0) { onPick(0) }
-    (1..10).forEach { value -> SelectChip(value.toString(), selected = score == value) { onPick(value) } }
+  Column {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+      Text(
+        "Your score · " + (scoreName(score)?.let { "$score $it" } ?: "No score"),
+        Modifier.weight(1f),
+        style = MaterialTheme.typography.labelLarge,
+      )
+      TextButton(onClick = { onPick(0) }, enabled = score > 0) { Text("Clear") }
+    }
+    Column(Modifier.selectableGroup()) {
+      for (first in listOf(1, 6)) {
+        Row(Modifier.fillMaxWidth()) {
+          for (value in first until first + 5) {
+            ScoreStar(value, score, Modifier.weight(1f)) { onPick(if (value == score) 0 else value) }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun ScoreStar(
+  value: Int,
+  score: Int,
+  modifier: Modifier,
+  onClick: () -> Unit,
+) {
+  // Every star wears the accent; filled or outlined is what tells the score.
+  val filled = value <= score
+  Column(
+    modifier
+      .clip(MaterialTheme.shapes.medium)
+      .selectable(selected = value == score, role = Role.RadioButton, onClick = onClick)
+      .semantics { contentDescription = "$value, ${scoreName(value)}" }
+      .padding(vertical = 6.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+  ) {
+    Icon(
+      if (filled) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+      null,
+      Modifier.size(32.dp),
+      tint = MaterialTheme.colorScheme.primary,
+    )
+    Text(
+      value.toString(),
+      style = MaterialTheme.typography.labelSmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
   }
 }
 

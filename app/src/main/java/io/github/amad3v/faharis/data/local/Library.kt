@@ -59,10 +59,10 @@ data class LibraryEntry(
     get() = status == "watching" || isRewatching
 
   /**
-   * Watched every known episode but still in progress: filed under "watching", or a rewatch at its end.
+   * Watched every known episode but not filed as completed (whatever list it is under), or a rewatch at its end.
    */
   val looksFinished: Boolean
-    get() = inProgress && numEpisodes > 0 && episodesWatched >= numEpisodes
+    get() = (status != "completed" || isRewatching) && numEpisodes > 0 && episodesWatched >= numEpisodes
 
   fun withListStatus(s: ListStatusDto) =
     copy(

@@ -15,6 +15,16 @@ data class FinishPrompt(
 )
 
 /**
+ * An edit sheet's values, and what an automatic move to Completed replaced in them: [before] is null while every
+ * value is the user's own. Going back below the last episode puts [before] back; any status, rewatch or times
+ * rewatched the user picks afterwards clears it, so their choice is the one kept.
+ */
+data class SheetEdit(
+  val edit: ListEdit,
+  val before: ListEdit? = null,
+)
+
+/**
  * Pure decisions behind the My Anime row actions, kept apart from Compose so they can be unit-tested.
  */
 internal object LibraryActions {
@@ -31,6 +41,12 @@ internal object LibraryActions {
       after.numEpisodes > 0 &&
       after.episodesWatched == after.numEpisodes &&
       before.episodesWatched < after.episodesWatched
+
+  /**
+   * What the row's "Done" button does to [entry]: with a score already given, it files the show as completed right
+   * away (the snackbar's Undo takes it back); without one, it opens the finish sheet to pick a score on the way.
+   */
+  fun doneAsksScore(entry: LibraryEntry): Boolean = entry.score <= 0
 
   /**
    * The +1 snackbar: "Episode 6 · Overgeared".
@@ -83,6 +99,38 @@ internal object LibraryActions {
     )
 
   /**
+   * An edit sheet after setting the episodes watched to [episodes] (kept within the known count). Reaching the
+   * last known episode of a show not filed as completed moves it to Completed, and the end of a
+   * rewatch counts that rewatch, as MAL's site does. This is only a convenience: the user can pick any status
+   * afterwards. Going back below the last episode undoes the automatic move, unless the user changed it since.
+   */
+  fun withEpisodes(
+    sheet: SheetEdit,
+    episodes: Int,
+    numEpisodes: Int,
+  ): SheetEdit {
+    val edit = sheet.edit
+    val count = clampEpisodes(episodes, numEpisodes)
+    val atEnd = numEpisodes > 0 && count == numEpisodes
+    return when {
+      atEnd && edit.episodesWatched < numEpisodes && finishesAtEnd(edit) ->
+        SheetEdit(
+          edit.copy(
+            status = WatchStatus.Completed,
+            episodesWatched = count,
+            rewatching = false,
+            timesRewatched = edit.timesRewatched + if (edit.rewatching) 1 else 0,
+          ),
+          before = edit,
+        )
+      !atEnd && sheet.before != null -> SheetEdit(sheet.before.copy(score = edit.score, episodesWatched = count))
+      else -> sheet.copy(edit = edit.copy(episodesWatched = count))
+    }
+  }
+
+  private fun finishesAtEnd(edit: ListEdit): Boolean = edit.rewatching || edit.status != WatchStatus.Completed
+
+  /**
    * An edit sheet after switching rewatching on or off. Starting a rewatch counts episodes from 0 again, as MAL's
    * site does; stopping one puts back every known episode. Finishing a rewatch from the +1 or Done counts it in
    * the times rewatched; here that number is the user's to set.
@@ -133,6 +181,7 @@ internal object LibraryActions {
   ): String =
     when {
       edit.rewatching && !entry.isRewatching -> "Rewatching · $title"
+      entry.isRewatching && !edit.rewatching && edit.timesRewatched > entry.timesRewatched -> "Rewatch finished · $title"
       edit.status.api != entry.status -> "Moved to ${edit.status.label} · $title"
       else -> "Saved · $title"
     }

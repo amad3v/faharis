@@ -3,7 +3,9 @@ package io.github.amad3v.faharis
 import io.github.amad3v.faharis.data.ListEdit
 import io.github.amad3v.faharis.data.local.LibraryEntry
 import io.github.amad3v.faharis.model.WatchStatus
+import io.github.amad3v.faharis.model.scoreName
 import io.github.amad3v.faharis.ui.library.LibraryActions
+import io.github.amad3v.faharis.ui.library.SheetEdit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -139,5 +141,91 @@ class LibraryActionsTest {
     assertTrue(LibraryActions.changes(e, edit))
     assertEquals("Rewatching · Overgeared", LibraryActions.editMessage(e, edit, "Overgeared"))
     assertTrue(LibraryActions.changes(e, LibraryActions.initialEdit(e).copy(timesRewatched = 2)))
+  }
+
+  @Test
+  fun `reaching the last episode files any status but Completed as completed`() {
+    for (status in listOf(WatchStatus.Watching, WatchStatus.PlanToWatch, WatchStatus.OnHold, WatchStatus.Dropped)) {
+      val start = SheetEdit(ListEdit(status, 8, 5))
+      val all = LibraryActions.withEpisodes(start, 12, 12)
+      assertEquals(SheetEdit(ListEdit(WatchStatus.Completed, 8, 12), before = start.edit), all)
+      // One + at a time ends the same way.
+      assertEquals(all.edit, LibraryActions.withEpisodes(SheetEdit(ListEdit(status, 8, 11)), 12, 12).edit)
+    }
+  }
+
+  @Test
+  fun `going back below the last episode undoes the automatic move, keeping the score`() {
+    val all = LibraryActions.withEpisodes(SheetEdit(ListEdit(WatchStatus.OnHold, 0, 5)), 12, 12)
+    val back = LibraryActions.withEpisodes(all.copy(edit = all.edit.copy(score = 9)), 11, 12)
+    assertEquals(SheetEdit(ListEdit(WatchStatus.OnHold, 9, 11)), back)
+  }
+
+  @Test
+  fun `the user's own status after an automatic move is the one kept`() {
+    val all = LibraryActions.withEpisodes(SheetEdit(ListEdit(WatchStatus.Watching, 0, 5)), 12, 12)
+    // Back to Watching by hand: it stays there at the last episode, and going down later keeps it too.
+    val mine = SheetEdit(LibraryActions.withStatus(all.edit, WatchStatus.Watching, 12))
+    assertEquals(SheetEdit(ListEdit(WatchStatus.Watching, 0, 12)), mine)
+    assertEquals(SheetEdit(ListEdit(WatchStatus.Watching, 0, 11)), LibraryActions.withEpisodes(mine, 11, 12))
+    // Dropped by hand works the same way.
+    val dropped = SheetEdit(LibraryActions.withStatus(all.edit, WatchStatus.Dropped, 12))
+    assertEquals(SheetEdit(ListEdit(WatchStatus.Dropped, 0, 11)), LibraryActions.withEpisodes(dropped, 11, 12))
+  }
+
+  @Test
+  fun `the end of a rewatch counts it, and going back resumes it`() {
+    val rewatch = SheetEdit(ListEdit(WatchStatus.Completed, 8, 11, rewatching = true, timesRewatched = 1))
+    val end = LibraryActions.withEpisodes(rewatch, 12, 12)
+    assertEquals(ListEdit(WatchStatus.Completed, 8, 12, rewatching = false, timesRewatched = 2), end.edit)
+    assertEquals(rewatch, LibraryActions.withEpisodes(end, 11, 12))
+  }
+
+  @Test
+  fun `episodes alone leave other cases as they are`() {
+    // Completed is not moved back by going down; an unknown count has no last episode.
+    assertEquals(
+      SheetEdit(ListEdit(WatchStatus.Completed, 0, 11)),
+      LibraryActions.withEpisodes(SheetEdit(ListEdit(WatchStatus.Completed, 0, 12)), 11, 12),
+    )
+    assertEquals(
+      SheetEdit(ListEdit(WatchStatus.Watching, 0, 40)),
+      LibraryActions.withEpisodes(SheetEdit(ListEdit(WatchStatus.Watching, 0, 39)), 40, 0),
+    )
+    // A sheet opened at the last episode under Watching stays there: nothing was reached.
+    val atEnd = SheetEdit(ListEdit(WatchStatus.Watching, 0, 12))
+    assertEquals(atEnd, LibraryActions.withEpisodes(atEnd, 13, 12))
+  }
+
+  @Test
+  fun `Done asks for a score only when the show has none`() {
+    assertTrue(LibraryActions.doneAsksScore(entry(12)))
+    assertFalse(LibraryActions.doneAsksScore(entry(12, score = 7)))
+  }
+
+  @Test
+  fun `every episode watched but not completed looks finished`() {
+    assertTrue(entry(12).looksFinished)
+    assertTrue(entry(12, status = WatchStatus.OnHold).looksFinished)
+    assertTrue(entry(12, status = WatchStatus.Dropped).looksFinished)
+    assertFalse(entry(12, status = WatchStatus.Completed).looksFinished)
+    assertTrue(entry(12, status = WatchStatus.PlanToWatch).looksFinished)
+    assertFalse(entry(11).looksFinished)
+    assertFalse(entry(12, total = 0).looksFinished)
+  }
+
+  @Test
+  fun `saving the end of a rewatch says it was finished`() {
+    val e = entry(11, status = WatchStatus.Completed).copy(isRewatching = true, timesRewatched = 1)
+    val edit = ListEdit(WatchStatus.Completed, 0, 12, rewatching = false, timesRewatched = 2)
+    assertEquals("Rewatch finished · Overgeared", LibraryActions.editMessage(e, edit, "Overgeared"))
+  }
+
+  @Test
+  fun `scores carry MAL's names, no score has none`() {
+    assertEquals("Appalling", scoreName(1))
+    assertEquals("Very good", scoreName(8))
+    assertEquals("Masterpiece", scoreName(10))
+    assertNull(scoreName(0))
   }
 }

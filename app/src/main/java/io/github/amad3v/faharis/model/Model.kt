@@ -155,4 +155,22 @@ fun formatEnum(value: String?): String? =
  */
 fun episodesLabel(total: Int): String = if (total > 0) total.toString() else "?"
 
+/**
+ * MAL's name for a score from 1 to 10, as its own site shows it; null for no score.
+ */
+fun scoreName(score: Int): String? =
+  when (score) {
+    1 -> "Appalling"
+    2 -> "Horrible"
+    3 -> "Very bad"
+    4 -> "Bad"
+    5 -> "Average"
+    6 -> "Fine"
+    7 -> "Good"
+    8 -> "Very good"
+    9 -> "Great"
+    10 -> "Masterpiece"
+    else -> null
+  }
+
 fun formatScore(mean: Double?): String? = mean?.let { String.format(Locale.ROOT, "%.2f", it) }

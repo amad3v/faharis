@@ -23,10 +23,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,7 +42,7 @@ import io.github.amad3v.faharis.data.local.LibraryEntry
 import io.github.amad3v.faharis.model.WatchStatus
 import io.github.amad3v.faharis.model.episodesLabel
 import io.github.amad3v.faharis.ui.components.RewatchSettings
-import io.github.amad3v.faharis.ui.components.ScoreChips
+import io.github.amad3v.faharis.ui.components.ScorePicker
 import io.github.amad3v.faharis.ui.components.StatusChips
 import io.github.amad3v.faharis.ui.shownTitle
 import kotlinx.coroutines.CoroutineScope
@@ -48,7 +50,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Asks to file a show as completed once its last episode is watched: a score to give it on the way, "Mark completed"
- * or "Not now" (which leaves it under Watching, episodes as they are). For a rewatch, "Finish rewatch" counts it.
+ * or "Not now" (which leaves it where it is, episodes as they are). For a rewatch, "Finish rewatch" counts it.
  */
 @Composable
 internal fun FinishSheet(
@@ -81,7 +83,7 @@ internal fun FinishSheet(
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
-      Labelled("Your score") { ScoreChips(score) { score = it } }
+      ScorePicker(score) { score = it }
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
         TextButton(onClick = { sheet.hideThen(scope, onDismiss) }) { Text("Not now") }
         Button(
@@ -110,17 +112,9 @@ internal fun QuickActionsSheet(
   onDismiss: () -> Unit,
 ) {
   val initial = LibraryActions.initialEdit(entry)
-  var status by rememberSaveable(entry.animeId) { mutableStateOf(initial.status) }
-  var score by rememberSaveable(entry.animeId) { mutableIntStateOf(initial.score) }
-  var episodes by rememberSaveable(entry.animeId) { mutableIntStateOf(initial.episodesWatched) }
-  var rewatching by rememberSaveable(entry.animeId) { mutableStateOf(initial.rewatching) }
-  var timesRewatched by rememberSaveable(entry.animeId) { mutableIntStateOf(initial.timesRewatched) }
-  val edit = ListEdit(status, score, episodes, rewatching, timesRewatched)
-  val adopt = { next: ListEdit ->
-    status = next.status
-    episodes = next.episodesWatched
-    rewatching = next.rewatching
-  }
+  var sheetEdit by rememberSheetEdit(entry.animeId, initial)
+  val edit = sheetEdit.edit
+  val total = entry.numEpisodes
   val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val scope = rememberCoroutineScope()
 
@@ -134,39 +128,39 @@ internal fun QuickActionsSheet(
       )
 
       Labelled("Status · now ${if (initial.rewatching) "rewatching" else initial.status.label}") {
-        StatusChips(status) { adopt(LibraryActions.withStatus(edit, it, entry.numEpisodes)) }
+        StatusChips(edit.status) { sheetEdit = SheetEdit(LibraryActions.withStatus(edit, it, total)) }
       }
 
-      Labelled("Your score") { ScoreChips(score) { score = it } }
+      ScorePicker(edit.score) { sheetEdit = sheetEdit.copy(edit = edit.copy(score = it)) }
 
       Labelled("Episodes watched") {
         Row(verticalAlignment = Alignment.CenterVertically) {
           FilledTonalIconButton(
-            onClick = { episodes = LibraryActions.clampEpisodes(episodes - 1, entry.numEpisodes) },
-            enabled = episodes > 0,
+            onClick = { sheetEdit = LibraryActions.withEpisodes(sheetEdit, edit.episodesWatched - 1, total) },
+            enabled = edit.episodesWatched > 0,
           ) {
             Icon(Icons.Rounded.Remove, "One fewer")
           }
           Text(
-            "$episodes / ${episodesLabel(entry.numEpisodes)}",
+            "${edit.episodesWatched} / ${episodesLabel(total)}",
             Modifier.padding(horizontal = 16.dp),
             style = MaterialTheme.typography.titleLarge,
           )
           FilledTonalIconButton(
-            onClick = { episodes = LibraryActions.clampEpisodes(episodes + 1, entry.numEpisodes) },
-            enabled = entry.numEpisodes == 0 || episodes < entry.numEpisodes,
+            onClick = { sheetEdit = LibraryActions.withEpisodes(sheetEdit, edit.episodesWatched + 1, total) },
+            enabled = total == 0 || edit.episodesWatched < total,
           ) {
             Icon(Icons.Rounded.Add, "One more")
           }
         }
       }
 
-      if (status == WatchStatus.Completed) {
+      if (edit.status == WatchStatus.Completed) {
         RewatchSettings(
-          rewatching = rewatching,
-          onRewatching = { adopt(LibraryActions.withRewatching(edit, it, entry.numEpisodes)) },
-          timesRewatched = timesRewatched,
-          onTimesRewatched = { timesRewatched = it.coerceAtLeast(0) },
+          rewatching = edit.rewatching,
+          onRewatching = { sheetEdit = SheetEdit(LibraryActions.withRewatching(edit, it, total)) },
+          timesRewatched = edit.timesRewatched,
+          onTimesRewatched = { sheetEdit = SheetEdit(edit.copy(timesRewatched = it.coerceAtLeast(0))) },
         )
       }
 
@@ -187,6 +181,25 @@ internal fun QuickActionsSheet(
     }
   }
 }
+
+/**
+ * An edit sheet's values for [key], starting from [initial], kept across rotation and process death.
+ */
+@Composable
+internal fun rememberSheetEdit(
+  key: Any?,
+  initial: ListEdit,
+): MutableState<SheetEdit> = rememberSaveable(key, stateSaver = SheetEditSaver) { mutableStateOf(SheetEdit(initial)) }
+
+private fun ListEdit.toInts() = listOf(status.ordinal, score, episodesWatched, if (rewatching) 1 else 0, timesRewatched)
+
+private fun List<Int>.toListEdit() = ListEdit(WatchStatus.entries[this[0]], this[1], this[2], this[3] == 1, this[4])
+
+private val SheetEditSaver =
+  listSaver<SheetEdit, Int>(
+    save = { it.edit.toInts() + (it.before?.toInts() ?: emptyList()) },
+    restore = { SheetEdit(it.take(5).toListEdit(), it.drop(5).takeIf { rest -> rest.size == 5 }?.toListEdit()) },
+  )
 
 @Composable
 private fun Labelled(

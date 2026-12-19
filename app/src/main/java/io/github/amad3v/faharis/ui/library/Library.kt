@@ -228,7 +228,8 @@ class LibraryViewModel
     private fun titleOf(entry: LibraryEntry) = preferredTitle(entry.title, entry.titleEn, settings.titleLanguage.value)
 
     /**
-     * +1 with an Undo snackbar; reaching the last known episode also asks to mark the show completed.
+     * +1 with an Undo snackbar. Reaching the last known episode files the show as completed: at once when it is
+     * scored (the snackbar's Undo then keeps the +1), through the finish prompt when it is not.
      */
     fun increment(entry: LibraryEntry) =
       viewModelScope.launch {
@@ -236,21 +237,31 @@ class LibraryViewModel
           .onSuccess { after ->
             // An unchanged entry (gone from the list, or already at the end) has nothing to report or undo.
             if (after.episodesWatched == entry.episodesWatched) return@onSuccess
+            val finished = LibraryActions.promptsFinish(entry, after)
+            if (finished && !LibraryActions.doneAsksScore(after)) {
+              finish(FinishPrompt(after, episodesToKeep = after.episodesWatched), score = null)
+              return@onSuccess
+            }
             // Shown even when the prompt opens: it waits under the sheet, so "Not now" still leaves its Undo.
             messages.show(LibraryActions.episodeMessage(after.episodesWatched, titleOf(after)), "Undo") {
               undo(after.animeId)
             }
-            if (LibraryActions.promptsFinish(entry, after)) {
+            if (finished) {
               finishPromptState.value = FinishPrompt(after, episodesToKeep = after.episodesWatched)
             }
           }.onFailure { messages.error("Couldn't update", it) }
       }
 
     /**
-     * The row's "Done" button: the same prompt, without a +1 to look after.
+     * The row's "Done" button: the same prompt, without a +1 to look after, for a show not scored yet; a scored
+     * one is filed as completed at once, with Undo on the snackbar.
      */
     fun askFinish(entry: LibraryEntry) {
-      finishPromptState.value = FinishPrompt(entry)
+      if (LibraryActions.doneAsksScore(entry)) {
+        finishPromptState.value = FinishPrompt(entry)
+      } else {
+        finish(FinishPrompt(entry), score = null)
+      }
     }
 
     fun dismissFinish() {
@@ -263,9 +274,19 @@ class LibraryViewModel
     fun confirmFinish(score: Int) {
       val prompt = finishPromptState.value ?: return
       finishPromptState.value = null
+      finish(prompt, LibraryActions.finishScore(prompt.entry.score, score))
+    }
+
+    /**
+     * Files [prompt]'s show as completed, with [score] (null keeps the current one), and offers Undo.
+     */
+    private fun finish(
+      prompt: FinishPrompt,
+      score: Int?,
+    ) {
       val entry = prompt.entry
       viewModelScope.launch {
-        runCatching { library.markCompleted(entry, LibraryActions.finishScore(entry.score, score)) }
+        runCatching { library.markCompleted(entry, score) }
           .onSuccess {
             messages.show(LibraryActions.finishedMessage(entry, titleOf(it)), "Undo") {
               undo(entry.animeId, keepEpisodes = prompt.episodesToKeep)
